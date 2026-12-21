@@ -416,6 +416,9 @@
     transition: transform .2s;
   }
   .wa-float:hover { transform: scale(1.07); }
+  .wa-float.is-hidden { opacity: 0; transform: scale(.6); pointer-events: none; }
+  .wa-float { transition: transform .2s, opacity .2s; }
+  #faq { padding-bottom: 40px; }
 
   .reveal.in { animation: rise .7s ease both; }
   @keyframes rise { from { opacity: .001; transform: translateY(24px); } to { opacity: 1; transform: none; } }
@@ -434,6 +437,9 @@
     .container { padding: 0 16px; }
     .hero { padding: 44px 0 64px; }
     section.block { padding: 72px 0; }
+    #faq { padding-bottom: 32px; }
+    .wa-float { right: 14px; bottom: 14px; width: 52px; height: 52px; }
+    footer.site { padding-bottom: 84px; }
     .path-cards, .paths, .features, .vehicles, .biz-grid { grid-template-columns: 1fr; }
     .phones { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 16px 16px; margin: 0 -16px; max-width: none; scrollbar-width: none; }
     .phones::-webkit-scrollbar { display: none; }
@@ -904,7 +910,7 @@
             <span class="fs-dot wa"><svg width="22" height="22"><use href="#i-wa"/></svg></span>
             <div class="fs-body">
               <b>2. Lembrete no WhatsApp</b>
-              <div class="fs-card fs-bubble">Olá, Carlos! O boleto da sua mensalidade de R$ 89,90 vence <span class="js-due-text">amanhã, 10/11</span>. Para pagar, use o link da fatura.<span class="fs-time">09:00 ✓✓</span></div>
+              <div class="fs-card fs-bubble"><span>Olá, Carlos! O boleto da sua mensalidade de R$ 89,90 vence <span class="js-due-text">amanhã, 10/11</span>. Para pagar, use o link da fatura.</span><span class="fs-time">09:00 ✓✓</span></div>
             </div>
           </li>
           <li class="flow-step">
@@ -1459,6 +1465,22 @@ document.querySelectorAll("[data-start]").forEach(btn => btn.addEventListener("c
 /* WhatsApp flutuante */
 $("#waFloat").href = `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent("Olá! Vim pelo site da MoviX e quero saber mais.")}`;
 $("#waFaq").href = $("#waFloat").href;
+
+/* No celular, o botão flutuante do WhatsApp some enquanto o topo ou o cadastro estão na tela, para não cobrir os cartões e os botões do formulário */
+(() => {
+  const fab = $("#waFloat");
+  const watch = [document.querySelector(".hero"), document.querySelector("#funnel")].filter(Boolean);
+  if (!("IntersectionObserver" in window) || !watch.length) return;
+  const mq = window.matchMedia("(max-width: 720px)");
+  const visible = new Set();
+  const update = () => fab.classList.toggle("is-hidden", mq.matches && visible.size > 0);
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => e.isIntersecting ? visible.add(e.target) : visible.delete(e.target));
+    update();
+  }, { threshold: 0.15 });
+  watch.forEach(el => io.observe(el));
+  mq.addEventListener ? mq.addEventListener("change", update) : mq.addListener(update);
+})();
 document.addEventListener("click", e => { if (e.target.closest('a[href^="https://wa.me/"]')) track.contact(); });
 $("#year").textContent = new Date().getFullYear();
 
